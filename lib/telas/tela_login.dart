@@ -1,8 +1,10 @@
+
 import 'package:flutter/material.dart';
 
 import '../services/api_service.dart';
 import 'tela_cadastro.dart';
 import 'tela_vizinhanca.dart';
+import 'tela_cadastro_prestador.dart';
 
 class TelaLogin extends StatefulWidget {
   const TelaLogin({super.key});
@@ -48,7 +50,9 @@ class _TelaLoginState extends State<TelaLogin> {
 
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const TelaVizinhanca()),
+          MaterialPageRoute(
+            builder: (context) => const TelaVizinhanca(),
+          ),
         );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -115,6 +119,7 @@ class _TelaLoginState extends State<TelaLogin> {
                   ),
                 ),
               ),
+
               Positioned(
                 top: altura * 0.05,
                 right: -largura * 0.65,
@@ -127,6 +132,7 @@ class _TelaLoginState extends State<TelaLogin> {
                   ),
                 ),
               ),
+
               Positioned(
                 bottom: -altura * 0.12,
                 left: -largura * 0.50,
@@ -139,6 +145,7 @@ class _TelaLoginState extends State<TelaLogin> {
                   ),
                 ),
               ),
+
               Positioned(
                 bottom: -altura * 0.15,
                 right: -largura * 0.40,
@@ -208,7 +215,9 @@ class _TelaLoginState extends State<TelaLogin> {
                           ),
                         ),
                       ),
+
                       const SizedBox(height: 4),
+
                       TextField(
                         controller: emailController,
                         keyboardType: TextInputType.emailAddress,
@@ -257,7 +266,9 @@ class _TelaLoginState extends State<TelaLogin> {
                           ),
                         ),
                       ),
+
                       const SizedBox(height: 4),
+
                       TextField(
                         controller: senhaController,
                         obscureText: !mostrarSenha,
@@ -323,11 +334,15 @@ class _TelaLoginState extends State<TelaLogin> {
                           style: TextButton.styleFrom(
                             padding: EdgeInsets.zero,
                             minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            tapTargetSize:
+                                MaterialTapTargetSize.shrinkWrap,
                           ),
                           child: const Text(
                             'Esqueci minha senha',
-                            style: TextStyle(color: Colors.white, fontSize: 10),
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                            ),
                           ),
                         ),
                       ),
@@ -342,9 +357,10 @@ class _TelaLoginState extends State<TelaLogin> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFFB7191E),
                             foregroundColor: Colors.white,
-                            disabledBackgroundColor: const Color(
-                              0xFFB7191D,
-                            ).withValues(alpha: 0.7),
+                            disabledBackgroundColor:
+                                const Color(0xFFB7191D).withValues(
+                              alpha: 0.7,
+                            ),
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(25),
@@ -413,18 +429,19 @@ class _TelaLoginState extends State<TelaLogin> {
                           Flexible(
                             child: TextButton(
                               onPressed: () {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text(
-                                      'A área do prestador será implementada depois.',
-                                    ),
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) =>
+                                        const TelaCadastroPrestador(),
                                   ),
                                 );
                               },
                               style: TextButton.styleFrom(
                                 padding: EdgeInsets.zero,
                                 minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
                               ),
                               child: const Text(
                                 'Prestador de serviço',
@@ -435,20 +452,23 @@ class _TelaLoginState extends State<TelaLogin> {
                               ),
                             ),
                           ),
+
                           Flexible(
                             child: TextButton(
                               onPressed: () {
                                 Navigator.push(
                                   context,
                                   MaterialPageRoute(
-                                    builder: (context) => const TelaCadastro(),
+                                    builder: (context) =>
+                                        const TelaCadastro(),
                                   ),
                                 );
                               },
                               style: TextButton.styleFrom(
                                 padding: EdgeInsets.zero,
                                 minimumSize: Size.zero,
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                tapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
                               ),
                               child: const Text(
                                 'Não tem conta? Cadastre-se',

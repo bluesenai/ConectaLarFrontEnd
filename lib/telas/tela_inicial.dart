@@ -20,7 +20,6 @@ class TelaInicial extends StatefulWidget {
 
 class _TelaInicialState extends State<TelaInicial> {
   static const Color vermelho = Color(0xFFF5322C);
-  static const Color vermelhoEscuro = Color(0xFFB7191E);
   static const Color fundo = Color(0xFF5C5052);
   static const Color bloco = Color(0xFF4D4244);
 

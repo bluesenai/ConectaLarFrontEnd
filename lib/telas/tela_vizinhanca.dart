@@ -9,6 +9,7 @@ class TelaVizinhanca extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('TELA VIZINHANCA FOI ABERTA');
     final tamanho = MediaQuery.of(context).size;
 
     final largura = tamanho.width;

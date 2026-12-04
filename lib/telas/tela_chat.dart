@@ -92,12 +92,13 @@ class _TelaChatState extends State<TelaChat> {
         }
       });
     } catch (e) {
+      print('ERRO AO ENVIAR MENSAGEM: $e');
+
       if (!mounted) return;
 
-      setState(() {
-        carregando = false;
-        erro = 'Não foi possível carregar as mensagens.';
-      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Erro ao enviar: $e')));
     }
   }
 

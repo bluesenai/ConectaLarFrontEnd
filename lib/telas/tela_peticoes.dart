@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+
 import '../services/api_service.dart';
 import 'tela_criar_peticao.dart';
 import 'tela_assinar_peticao.dart';
@@ -18,6 +18,7 @@ class _TelaPeticoesState extends State<TelaPeticoes> {
   static const Color bloco = Color(0xFF4D4244);
 
   List<Map<String, dynamic>> peticoes = [];
+
   bool carregando = true;
   String? erro;
 
@@ -27,7 +28,16 @@ class _TelaPeticoesState extends State<TelaPeticoes> {
     carregarPeticoes();
   }
 
+  // =========================================================
+  // BUSCAR PETIÇÕES DO BACKEND
+  // =========================================================
+
   Future<void> carregarPeticoes() async {
+    setState(() {
+      carregando = true;
+      erro = null;
+    });
+
     try {
       final usuarioId = await ApiService.obterIdSalvo();
 
@@ -42,15 +52,46 @@ class _TelaPeticoesState extends State<TelaPeticoes> {
       setState(() {
         peticoes = resultado;
         carregando = false;
-        erro = null;
       });
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
         carregando = false;
-        erro = e.toString();
+        erro = e.toString().replaceFirst('Exception: ', '');
       });
+    }
+  }
+
+  // =========================================================
+  // ABRIR TELA DE CRIAÇÃO
+  // =========================================================
+
+  Future<void> abrirCriarPeticao() async {
+    final resultado = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (context) => const TelaCriarPeticao()),
+    );
+
+    if (resultado == true) {
+      await carregarPeticoes();
+    }
+  }
+
+  // =========================================================
+  // ABRIR TELA PARA ASSINAR
+  // =========================================================
+
+  Future<void> abrirPeticao(Map<String, dynamic> peticao) async {
+    final resultado = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TelaAssinarPeticao(peticao: peticao),
+      ),
+    );
+
+    if (resultado == true) {
+      await carregarPeticoes();
     }
   }
 
@@ -63,14 +104,15 @@ class _TelaPeticoesState extends State<TelaPeticoes> {
           children: [
             const SizedBox(height: 28),
 
+            // LOGO DA COMUNIDADE
             Container(
               width: 92,
               height: 92,
+              padding: const EdgeInsets.all(10),
               decoration: const BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
               ),
-              padding: const EdgeInsets.all(10),
               child: Image.asset(
                 'assets/images/icone.png',
                 fit: BoxFit.contain,
@@ -86,6 +128,7 @@ class _TelaPeticoesState extends State<TelaPeticoes> {
 
             const SizedBox(height: 9),
 
+            // CRIAR NOVA PETIÇÃO
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 34),
               child: SizedBox(
@@ -96,16 +139,7 @@ class _TelaPeticoesState extends State<TelaPeticoes> {
                   borderRadius: BorderRadius.circular(9),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(9),
-                    onTap: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const TelaCriarPeticao(),
-                        ),
-                      );
-
-                      carregarPeticoes();
-                    },
+                    onTap: abrirCriarPeticao,
                     child: const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -132,86 +166,76 @@ class _TelaPeticoesState extends State<TelaPeticoes> {
 
             const SizedBox(height: 11),
 
+            // LISTA DE PETIÇÕES
             Expanded(
               child: carregando
                   ? const Center(
-                      child: CircularProgressIndicator(
-                        color: Colors.white,
-                      ),
+                      child: CircularProgressIndicator(color: Colors.white),
                     )
                   : erro != null
-                      ? Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  erro!,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(height: 12),
-                                ElevatedButton(
-                                  onPressed: () {
-                                    setState(() {
-                                      carregando = true;
-                                      erro = null;
-                                    });
-                                    carregarPeticoes();
-                                  },
-                                  child: const Text('Tentar novamente'),
-                                ),
-                              ],
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.error_outline,
+                              color: Colors.white,
+                              size: 35,
                             ),
-                          ),
-                        )
-                      : peticoes.isEmpty
-                          ? const Center(
-                              child: Text(
-                                'Nenhuma petição cadastrada ainda.',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                ),
+                            const SizedBox(height: 10),
+                            Text(
+                              erro!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
                               ),
-                            )
-                          : ListView.separated(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 34,
-                              ),
-                              itemCount: peticoes.length,
-                              separatorBuilder: (context, index) =>
-                                  const SizedBox(height: 11),
-                              itemBuilder: (context, index) {
-                                final peticao = peticoes[index];
-
-                                return CartaoPeticao(
-                                  titulo: peticao['titulo']?.toString() ??
-                                      'Petição',
-                                  assinaturas:
-                                      (peticao['quantidadeAssinaturas'] ?? 0)
-                                          .toString(),
-                                  onTap: () async {
-                                    await Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                     builder: (context) => TelaAssinarPeticao(
-  peticao: peticao,
-),
-                                      ),
-                                    );
-
-                                    carregarPeticoes();
-                                  },
-                                );
-                              },
                             ),
+                            const SizedBox(height: 12),
+                            ElevatedButton(
+                              onPressed: carregarPeticoes,
+                              child: const Text('Tentar novamente'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  : peticoes.isEmpty
+                  ? const Center(
+                      child: Text(
+                        'Nenhuma petição cadastrada ainda.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.white, fontSize: 13),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      onRefresh: carregarPeticoes,
+                      color: vermelho,
+                      child: ListView.separated(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 34,
+                          vertical: 4,
+                        ),
+                        itemCount: peticoes.length,
+                        separatorBuilder: (context, index) =>
+                            const SizedBox(height: 11),
+                        itemBuilder: (context, index) {
+                          final peticao = peticoes[index];
+
+                          return CartaoPeticao(
+                            peticao: peticao,
+                            onTap: () {
+                              abrirPeticao(peticao);
+                            },
+                          );
+                        },
+                      ),
+                    ),
             ),
 
+            // BOTÃO VOLTAR
             Padding(
               padding: const EdgeInsets.only(bottom: 24, top: 8),
               child: SizedBox(
@@ -232,10 +256,7 @@ class _TelaPeticoesState extends State<TelaPeticoes> {
                   ),
                   child: const Text(
                     'Voltar',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                   ),
                 ),
               ),
@@ -247,22 +268,28 @@ class _TelaPeticoesState extends State<TelaPeticoes> {
   }
 }
 
+// =============================================================
+// CARTÃO DA PETIÇÃO
+// =============================================================
+
 class CartaoPeticao extends StatelessWidget {
-  final String titulo;
-  final String assinaturas;
+  final Map<String, dynamic> peticao;
   final VoidCallback onTap;
 
-  const CartaoPeticao({
-    super.key,
-    required this.titulo,
-    required this.assinaturas,
-    required this.onTap,
-  });
+  const CartaoPeticao({super.key, required this.peticao, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
+    final titulo = peticao['titulo']?.toString() ?? 'Petição';
+
+    final descricao = peticao['descricao']?.toString() ?? 'Sem descrição';
+
+    final assinaturas = peticao['quantidadeAssinaturas']?.toString() ?? '0';
+
+    final autor = peticao['nomeAutor']?.toString() ?? 'Morador';
+
     return SizedBox(
-      height: 78,
+      height: 100,
       child: Material(
         color: const Color(0xFFCC302E),
         borderRadius: BorderRadius.circular(9),
@@ -284,23 +311,40 @@ class CartaoPeticao extends StatelessWidget {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 7),
-                const Text(
-                  '****************',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 10,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                const Spacer(),
+
+                const SizedBox(height: 5),
+
                 Text(
-                  '$assinaturas pessoas assinaram',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  descricao,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 10),
+                ),
+
+                const Spacer(),
+
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Autor: $autor',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$assinaturas assinaturas',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

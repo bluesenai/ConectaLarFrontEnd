@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 
 class TelaCadastroRonda extends StatefulWidget {
   final String nome;
@@ -54,6 +55,79 @@ class _TelaCadastroRondaState extends State<TelaCadastroRonda> {
         ),
       ),
     );
+  }
+
+  List<String> bairros = [];
+  List<Map<String, dynamic>> ruas = [];
+
+  String? comunidadeIdSelecionada;
+
+  bool carregandoBairros = false;
+  bool carregandoRuas = false;
+
+  @override
+  void initState() {
+    super.initState();
+    carregarBairros();
+  }
+
+  Future<void> carregarBairros() async {
+    setState(() {
+      carregandoBairros = true;
+    });
+
+    try {
+      final resultado = await ApiService.buscarBairros();
+
+      if (!mounted) return;
+
+      setState(() {
+        bairros = resultado;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Erro ao carregar bairros: $e')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          carregandoBairros = false;
+        });
+      }
+    }
+  }
+
+  Future<void> carregarRuas(String bairro) async {
+    setState(() {
+      carregandoRuas = true;
+      ruas = [];
+      comunidadeIdSelecionada = null;
+      ruaSelecionada = null;
+    });
+
+    try {
+      final resultado = await ApiService.buscarRuasPorBairro(bairro);
+
+      if (!mounted) return;
+
+      setState(() {
+        ruas = resultado;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Erro ao carregar ruas: $e')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          carregandoRuas = false;
+        });
+      }
+    }
   }
 
   @override
@@ -165,22 +239,46 @@ class _TelaCadastroRondaState extends State<TelaCadastroRonda> {
 
                       campoSelecao(
                         'Bairros disponíveis',
-                        'Bairros na sua área',
+                        carregandoBairros
+                            ? 'Carregando bairros...'
+                            : 'Bairros na sua área',
                         bairroSelecionado,
+                        bairros
+                            .map(
+                              (bairro) => DropdownMenuItem<String>(
+                                value: bairro,
+                                child: Text(bairro),
+                              ),
+                            )
+                            .toList(),
                         (valor) {
+                          if (valor == null) return;
+
                           setState(() {
                             bairroSelecionado = valor;
-                            ruaSelecionada = null;
                           });
+
+                          carregarRuas(valor);
                         },
                       ),
 
                       campoSelecao(
                         'Ruas disponíveis',
-                        'Ruas neste bairro',
-                        ruaSelecionada,
+                        carregandoRuas
+                            ? 'Carregando ruas...'
+                            : 'Ruas neste bairro',
+                        comunidadeIdSelecionada,
+                        ruas
+                            .map(
+                              (comunidade) => DropdownMenuItem<String>(
+                                value: comunidade['id'].toString(),
+                                child: Text(comunidade['rua'].toString()),
+                              ),
+                            )
+                            .toList(),
                         (valor) {
                           setState(() {
+                            comunidadeIdSelecionada = valor;
                             ruaSelecionada = valor;
                           });
                         },
@@ -275,6 +373,7 @@ class _TelaCadastroRondaState extends State<TelaCadastroRonda> {
     String titulo,
     String dica,
     String? valor,
+    List<DropdownMenuItem<String>> itens,
     ValueChanged<String?> aoAlterar,
   ) {
     return Padding(
@@ -319,7 +418,7 @@ class _TelaCadastroRondaState extends State<TelaCadastroRonda> {
                   borderSide: const BorderSide(color: Colors.white, width: 1.5),
                 ),
               ),
-              items: const [],
+              items: itens,
               onChanged: aoAlterar,
             ),
           ),

@@ -9,6 +9,7 @@ class ApiService {
   static const String _chaveEmail = 'email_usuario';
   static const String _chaveId = 'usuario_id';
   static const String _chaveNome = 'usuario_nome';
+  static const String _chaveToken = 'token_autenticacao';
 
   // LOGIN
   static Future<bool> fazerLogin(String email, String senha) async {
@@ -22,24 +23,39 @@ class ApiService {
         )
         .timeout(const Duration(seconds: 10));
 
-    if (resposta.statusCode == 200) {
-      final dados = jsonDecode(resposta.body) as Map<String, dynamic>;
+    print('LOGIN - Status: ${resposta.statusCode}');
+    print('LOGIN - Resposta: ${resposta.body}');
 
-      final prefs = await SharedPreferences.getInstance();
-
-      await prefs.setBool(_chaveLogado, true);
-      await prefs.setString(_chaveEmail, dados['email'].toString());
-      await prefs.setInt(_chaveId, (dados['id'] as num).toInt());
-      await prefs.setString(_chaveNome, dados['nome'].toString());
-
-      print('DEBUG - Login realizado com sucesso');
-      print('DEBUG - ID salvo: ${dados['id']}');
-
-      return true;
+    if (resposta.statusCode != 200) {
+      return false;
     }
 
-    print('DEBUG - Login recusado: ${resposta.statusCode}');
-    return false;
+    final dados = jsonDecode(resposta.body) as Map<String, dynamic>;
+    final token = dados['token']?.toString();
+
+    print(
+      'LOGIN - Token veio no retorno? ${token != null && token.isNotEmpty && token != 'null'}',
+    );
+
+    if (token == null || token.isEmpty || token == 'null') {
+      throw Exception('O backend não retornou o token JWT.');
+    }
+
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setBool(_chaveLogado, true);
+    await prefs.setString(_chaveEmail, dados['email'].toString());
+    await prefs.setInt(_chaveId, (dados['id'] as num).toInt());
+    await prefs.setString(_chaveNome, dados['nome'].toString());
+    await prefs.setString(_chaveToken, token);
+
+    final tokenSalvo = prefs.getString(_chaveToken);
+
+    print(
+      'LOGIN - Token salvo no celular? ${tokenSalvo != null && tokenSalvo.isNotEmpty}',
+    );
+
+    return true;
   }
 
   // VERIFICA SE EXISTE UMA SESSÃO LOCAL
@@ -67,6 +83,7 @@ class ApiService {
     await prefs.remove(_chaveEmail);
     await prefs.remove(_chaveId);
     await prefs.remove(_chaveNome);
+    await prefs.remove(_chaveToken);
   }
 
   // CRIAR COMUNIDADE / VIZINHANÇA
@@ -203,33 +220,88 @@ class ApiService {
     );
   }
 
-  static Future<List<dynamic>> buscarMensagens(int usuarioId) async {
-    final resposta = await http.get(
-      Uri.parse('$baseUrl/mensagem/listar?usuarioId=$usuarioId'),
-    );
+  // =========================
+  // CHAT
+  // =========================
 
-    if (resposta.statusCode == 200) {
-      return jsonDecode(resposta.body) as List<dynamic>;
+  // CRIAR HEADERS COM TOKEN JWT
+  static Future<Map<String, String>> _headersAutenticados() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(_chaveToken);
+
+    print('CHAT - Existe token salvo? ${token != null && token.isNotEmpty}');
+    print('CHAT - Chaves salvas: ${prefs.getKeys()}');
+
+    if (token == null || token.isEmpty || token == 'null') {
+      throw Exception(
+        'Token não encontrado. Saia da conta e faça login novamente.',
+      );
     }
 
-    throw Exception('Erro ao carregar mensagens: ${resposta.statusCode}');
+    return {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer $token',
+    };
   }
 
+  // BUSCAR MENSAGENS
+  static Future<List<dynamic>> buscarMensagens(int usuarioId) async {
+    final url = Uri.parse('$baseUrl/mensagem/listar');
+    final headers = await _headersAutenticados();
+
+    final resposta = await http
+        .get(url, headers: headers)
+        .timeout(const Duration(seconds: 10));
+
+    if (resposta.statusCode == 200) {
+      final dados = jsonDecode(resposta.body);
+
+      if (dados is List) {
+        return dados;
+      }
+
+      throw Exception('O servidor retornou um formato inválido de mensagens.');
+    }
+
+    throw Exception(
+      'Erro ao carregar mensagens: '
+      '${resposta.statusCode} - ${resposta.body}',
+    );
+  }
+
+  // ENVIAR MENSAGEM
   static Future<Map<String, dynamic>> enviarMensagem({
     required int usuarioId,
     required String texto,
   }) async {
-    final resposta = await http.post(
-      Uri.parse('$baseUrl/mensagem/enviar').replace(
-        queryParameters: {'usuarioId': usuarioId.toString(), 'texto': texto},
-      ),
-    );
+    final url = Uri.parse(
+      '$baseUrl/mensagem/enviar',
+    ).replace(queryParameters: {'texto': texto});
 
-    if (resposta.statusCode == 200) {
-      return jsonDecode(resposta.body) as Map<String, dynamic>;
+    final headers = await _headersAutenticados();
+
+    final resposta = await http
+        .post(url, headers: headers)
+        .timeout(const Duration(seconds: 10));
+
+    if (resposta.statusCode == 200 || resposta.statusCode == 201) {
+      if (resposta.body.isEmpty) {
+        return {};
+      }
+
+      final dados = jsonDecode(resposta.body);
+
+      if (dados is Map<String, dynamic>) {
+        return dados;
+      }
+
+      return {'resposta': dados};
     }
 
-    throw Exception('Erro ao enviar mensagem: ${resposta.body}');
+    throw Exception(
+      'Erro ao enviar mensagem: '
+      '${resposta.statusCode} - ${resposta.body}',
+    );
   }
 
   // =========================
@@ -326,5 +398,322 @@ class ApiService {
     throw Exception(
       mensagem.isNotEmpty ? mensagem : 'Não foi possível assinar a petição.',
     );
+  }
+
+  // =========================
+  // CÂMERAS
+  // =========================
+
+  // LISTAR CÂMERAS DA COMUNIDADE
+  static Future<List<Map<String, dynamic>>> buscarCamerasComunidade(
+    int comunidadeId,
+  ) async {
+    final url = Uri.parse('$baseUrl/camera/comunidade/$comunidadeId');
+
+    final resposta = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (resposta.statusCode == 200) {
+      final dados = jsonDecode(resposta.body) as List;
+
+      return dados.map((item) => Map<String, dynamic>.from(item)).toList();
+    }
+
+    throw Exception('Não foi possível carregar as câmeras: ${resposta.body}');
+  }
+
+  // LISTAR CÂMERAS ATIVAS
+  static Future<List<Map<String, dynamic>>> buscarCamerasAtivas(
+    int comunidadeId,
+  ) async {
+    final url = Uri.parse('$baseUrl/camera/comunidade/$comunidadeId/ativas');
+
+    final resposta = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (resposta.statusCode == 200) {
+      final dados = jsonDecode(resposta.body) as List;
+
+      return dados.map((item) => Map<String, dynamic>.from(item)).toList();
+    }
+
+    throw Exception(
+      'Não foi possível carregar as câmeras ativas: ${resposta.body}',
+    );
+  }
+
+  // ATIVAR CÂMERA
+  static Future<void> ativarCamera(int cameraId) async {
+    final url = Uri.parse('$baseUrl/camera/$cameraId/ativar');
+
+    final resposta = await http.patch(url).timeout(const Duration(seconds: 10));
+
+    if (resposta.statusCode == 200) {
+      return;
+    }
+
+    throw Exception('Não foi possível ativar a câmera: ${resposta.body}');
+  }
+
+  // DESATIVAR CÂMERA
+  static Future<void> desativarCamera(int cameraId) async {
+    final url = Uri.parse('$baseUrl/camera/$cameraId/desativar');
+
+    final resposta = await http.patch(url).timeout(const Duration(seconds: 10));
+
+    if (resposta.statusCode == 200) {
+      return;
+    }
+
+    throw Exception('Não foi possível desativar a câmera: ${resposta.body}');
+  }
+
+  // LISTAR GRAVAÇÕES DE UMA CÂMERA
+  static Future<List<Map<String, dynamic>>> buscarGravacoesCamera(
+    int cameraId,
+  ) async {
+    final url = Uri.parse('$baseUrl/gravacao/camera/$cameraId');
+
+    final resposta = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (resposta.statusCode == 200) {
+      final dados = jsonDecode(resposta.body) as List;
+
+      return dados.map((item) => Map<String, dynamic>.from(item)).toList();
+    }
+
+    throw Exception('Não foi possível carregar as gravações: ${resposta.body}');
+  }
+
+  // =========================
+  // TRANSMISSÃO DAS CÂMERAS
+  // =========================
+
+  // CONSULTAR STATUS DA TRANSMISSÃO
+  static Future<Map<String, dynamic>> buscarStatusTransmissao(
+    int cameraId,
+  ) async {
+    final url = Uri.parse('$baseUrl/transmissao/camera/$cameraId/status');
+
+    final resposta = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (resposta.statusCode == 200) {
+      return jsonDecode(resposta.body) as Map<String, dynamic>;
+    }
+
+    throw Exception(
+      'Não foi possível consultar a transmissão: ${resposta.body}',
+    );
+  }
+
+  // BUSCAR DADOS E ENDEREÇO HLS DA CÂMERA
+  static Future<Map<String, dynamic>> buscarTransmissaoCamera(
+    int cameraId,
+  ) async {
+    final url = Uri.parse('$baseUrl/transmissao/camera/$cameraId');
+
+    final resposta = await http.get(url).timeout(const Duration(seconds: 10));
+
+    if (resposta.statusCode == 200) {
+      return jsonDecode(resposta.body) as Map<String, dynamic>;
+    }
+
+    throw Exception('Não foi possível obter a transmissão: ${resposta.body}');
+  }
+  // =========================
+  // RECLAMAÇÕES
+  // =========================
+
+  // REGISTRAR RECLAMAÇÃO
+  static Future<Map<String, dynamic>> registrarReclamacao({
+    required int usuarioId,
+    required String senha,
+    required String categoria,
+  }) async {
+    final url = Uri.parse('$baseUrl/reclamacao/registrar');
+    final headers = await _headersAutenticados();
+
+    final resposta = await http
+        .post(
+          url,
+          headers: headers,
+          body: jsonEncode({
+            'usuarioId': usuarioId,
+            'senha': senha,
+            'categoria': categoria,
+          }),
+        )
+        .timeout(const Duration(seconds: 10));
+
+    if (resposta.statusCode == 200 ||
+        resposta.statusCode == 201 ||
+        resposta.statusCode == 204) {
+      if (resposta.body.isEmpty) {
+        return {};
+      }
+
+      final dados = jsonDecode(resposta.body);
+
+      if (dados is Map<String, dynamic>) {
+        return dados;
+      }
+
+      return {'resposta': dados};
+    }
+
+    throw Exception(
+      'Erro ao registrar reclamação: '
+      '${resposta.statusCode} - ${resposta.body}',
+    );
+  }
+
+  // CONSULTAR LIMITE DA CATEGORIA
+  static Future<Map<String, dynamic>> buscarLimiteReclamacao({
+    required int comunidadeId,
+    required String categoria,
+  }) async {
+    final url = Uri.parse('$baseUrl/reclamacao/limite').replace(
+      queryParameters: {
+        'comunidadeId': comunidadeId.toString(),
+        'categoria': categoria,
+      },
+    );
+
+    final headers = await _headersAutenticados();
+
+    final resposta = await http
+        .get(url, headers: headers)
+        .timeout(const Duration(seconds: 10));
+
+    if (resposta.statusCode == 200) {
+      return jsonDecode(resposta.body) as Map<String, dynamic>;
+    }
+
+    throw Exception(
+      'Erro ao consultar limite: '
+      '${resposta.statusCode} - ${resposta.body}',
+    );
+  }
+
+  // LISTAR RECLAMAÇÕES DA COMUNIDADE
+  static Future<List<Map<String, dynamic>>> buscarReclamacoes(
+    int comunidadeId,
+  ) async {
+    final url = Uri.parse(
+      '$baseUrl/reclamacao/listar',
+    ).replace(queryParameters: {'comunidadeId': comunidadeId.toString()});
+
+    final headers = await _headersAutenticados();
+
+    final resposta = await http
+        .get(url, headers: headers)
+        .timeout(const Duration(seconds: 10));
+
+    if (resposta.statusCode == 200) {
+      final dados = jsonDecode(resposta.body) as List;
+
+      return dados.map((item) => Map<String, dynamic>.from(item)).toList();
+    }
+
+    throw Exception(
+      'Erro ao carregar reclamações: '
+      '${resposta.statusCode} - ${resposta.body}',
+    );
+  }
+
+  static Future<int> registrarPrestador({
+    required String nome,
+    required String dataNascimento,
+    required String cpf,
+    required String telefone,
+    required String email,
+    required String senha,
+    required int comunidadeId,
+    required String tipoChavePix,
+    required String chavePix,
+  }) async {
+    final url = Uri.parse('$baseUrl/prestador/cadastro');
+
+    final resposta = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'nome': nome,
+        'dataNascimento': dataNascimento,
+        'cpf': cpf,
+        'telefone': telefone,
+        'email': email,
+        'senha': senha,
+        'comunidadeId': comunidadeId,
+        'tipoChavePix': tipoChavePix,
+        'chavePix': chavePix,
+      }),
+    );
+
+    final dados = jsonDecode(resposta.body);
+
+    if (resposta.statusCode == 200) {
+      return dados['id'] as int;
+    }
+
+    throw Exception(dados['erro'] ?? 'Não foi possível cadastrar o prestador');
+  }
+
+  static Future<void> registrarDisponibilidadeRondas({
+    required int prestadorId,
+    required List<Map<String, String>> rondas,
+  }) async {
+    final url = Uri.parse('$baseUrl/prestador/$prestadorId/disponibilidade');
+
+    final resposta = await http.post(
+      url,
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode(rondas),
+    );
+
+    if (resposta.statusCode == 200) {
+      return;
+    }
+
+    String mensagem = 'Não foi possível cadastrar as rondas';
+
+    try {
+      final dados = jsonDecode(resposta.body);
+      mensagem = dados['erro'] ?? mensagem;
+    } catch (_) {
+      // Mantém a mensagem padrão se a resposta não for JSON.
+    }
+
+    throw Exception(mensagem);
+  }
+
+  static Future<List<String>> buscarBairros() async {
+    final url = Uri.parse('$baseUrl/comunidade/bairros');
+
+    final resposta = await http.get(url);
+
+    if (resposta.statusCode == 200) {
+      final List<dynamic> dados = jsonDecode(resposta.body);
+
+      return dados.map((bairro) => bairro.toString()).toList();
+    }
+
+    throw Exception('Não foi possível carregar os bairros');
+  }
+
+  static Future<List<Map<String, dynamic>>> buscarRuasPorBairro(
+    String bairro,
+  ) async {
+    final url = Uri.parse(
+      '$baseUrl/comunidade/ruas',
+    ).replace(queryParameters: {'bairro': bairro});
+
+    final resposta = await http.get(url);
+
+    if (resposta.statusCode == 200) {
+      final List<dynamic> dados = jsonDecode(resposta.body);
+
+      return dados.map((item) => Map<String, dynamic>.from(item)).toList();
+    }
+
+    throw Exception('Não foi possível carregar as ruas');
   }
 }

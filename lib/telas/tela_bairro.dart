@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'tela_chat_bairro.dart';
 import 'tela_inicial.dart';
@@ -14,8 +13,6 @@ class TelaBairro extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final largura = MediaQuery.of(context).size.width;
-
     return Scaffold(
       backgroundColor: fundo,
       body: SafeArea(
@@ -30,11 +27,7 @@ class TelaBairro extends StatelessWidget {
                 children: [
                   IconButton(
                     onPressed: () {},
-                    icon: const Icon(
-                      Icons.menu,
-                      color: Colors.white,
-                      size: 25,
-                    ),
+                    icon: const Icon(Icons.menu, color: Colors.white, size: 25),
                   ),
                   IconButton(
                     onPressed: () {},
@@ -82,8 +75,7 @@ class TelaBairro extends StatelessWidget {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) =>
-                                      const TelaChatBairro(),
+                                  builder: (context) => const TelaChatBairro(),
                                 ),
                               );
                             },
@@ -170,11 +162,7 @@ class TelaBairro extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                icone,
-                color: Colors.white,
-                size: 29,
-              ),
+              Icon(icone, color: Colors.white, size: 29),
               const SizedBox(height: 3),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 3),

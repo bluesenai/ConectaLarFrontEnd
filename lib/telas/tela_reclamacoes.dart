@@ -1,5 +1,5 @@
-
 import 'package:flutter/material.dart';
+import '../services/api_service.dart';
 
 class TelaReclamacoes extends StatefulWidget {
   const TelaReclamacoes({super.key});
@@ -15,6 +15,7 @@ class _TelaReclamacoesState extends State<TelaReclamacoes> {
   static const Color campo = Color(0xFF675B5D);
 
   String? reclamacaoSelecionada;
+  bool enviando = false;
 
   final TextEditingController senhaController = TextEditingController();
 
@@ -27,54 +28,121 @@ class _TelaReclamacoesState extends State<TelaReclamacoes> {
     'Animal perdido',
   ];
 
+  // Converte o texto da tela para a categoria esperada pelo backend.
+  String obterCategoria(String reclamacao) {
+    switch (reclamacao) {
+      case 'Queda de energia/luz':
+        return 'QUEDA_ENERGIA';
+      case 'Falta de água':
+        return 'FALTA_AGUA';
+      case 'Acidente':
+        return 'ACIDENTE';
+      case 'Fio solto':
+        return 'FIO_SOLTO';
+      case 'Assalto':
+        return 'ASSALTO';
+      case 'Animal perdido':
+        return 'ANIMAL_PERDIDO';
+      default:
+        throw Exception('Categoria de reclamação inválida.');
+    }
+  }
+
   @override
   void dispose() {
     senhaController.dispose();
     super.dispose();
   }
 
-  void enviarReclamacao() {
+  Future<void> enviarReclamacao() async {
     if (reclamacaoSelecionada == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Selecione uma opção de reclamação.'),
-        ),
+        const SnackBar(content: Text('Selecione uma opção de reclamação.')),
       );
       return;
     }
 
     if (senhaController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Digite sua senha para confirmar.')),
+      );
+      return;
+    }
+
+    final usuarioId = await ApiService.obterIdSalvo();
+
+    if (!mounted) return;
+
+    if (usuarioId == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Digite sua senha para confirmar.'),
+          content: Text(
+            'Não foi possível identificar sua conta. Faça login novamente.',
+          ),
         ),
       );
       return;
     }
 
-    showDialog<void>(
-      context: context,
-      builder: (contextDialog) {
-        return AlertDialog(
-          title: const Text('Reclamação enviada'),
-          content: Text(
-            'Sua reclamação sobre "$reclamacaoSelecionada" foi registrada.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(contextDialog);
-                Navigator.pop(context);
-              },
-              child: const Text(
-                'OK',
-                style: TextStyle(color: vermelhoEscuro),
-              ),
+    setState(() {
+      enviando = true;
+    });
+
+    try {
+      final categoria = obterCategoria(reclamacaoSelecionada!);
+
+      await ApiService.registrarReclamacao(
+        usuarioId: usuarioId,
+        senha: senhaController.text,
+        categoria: categoria,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        enviando = false;
+      });
+
+      senhaController.clear();
+
+      showDialog<void>(
+        context: context,
+        builder: (contextDialog) {
+          return AlertDialog(
+            title: const Text('Reclamação enviada'),
+            content: Text(
+              'Sua reclamação sobre "$reclamacaoSelecionada" '
+              'foi registrada.',
             ),
-          ],
-        );
-      },
-    );
+            actions: [
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(contextDialog);
+                  Navigator.pop(context);
+                },
+                child: const Text(
+                  'OK',
+                  style: TextStyle(color: vermelhoEscuro),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        enviando = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Não foi possível enviar: $e'),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+    }
   }
 
   @override
@@ -170,10 +238,7 @@ class _TelaReclamacoesState extends State<TelaReclamacoes> {
                           dropdownColor: campo,
                           hint: const Text(
                             'Escolha uma opção',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 11,
-                            ),
+                            style: TextStyle(color: Colors.white, fontSize: 11),
                           ),
                           icon: const Icon(
                             Icons.keyboard_arrow_down,
@@ -189,11 +254,13 @@ class _TelaReclamacoesState extends State<TelaReclamacoes> {
                               child: Text(opcao),
                             );
                           }).toList(),
-                          onChanged: (valor) {
-                            setState(() {
-                              reclamacaoSelecionada = valor;
-                            });
-                          },
+                          onChanged: enviando
+                              ? null
+                              : (valor) {
+                                  setState(() {
+                                    reclamacaoSelecionada = valor;
+                                  });
+                                },
                         ),
                       ),
                     ),
@@ -222,6 +289,7 @@ class _TelaReclamacoesState extends State<TelaReclamacoes> {
                       child: TextField(
                         controller: senhaController,
                         obscureText: true,
+                        enabled: !enviando,
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 11,
@@ -244,25 +312,35 @@ class _TelaReclamacoesState extends State<TelaReclamacoes> {
                     Center(
                       child: SizedBox(
                         width: 177,
-                        height: 27,
+                        height: 35,
                         child: ElevatedButton(
-                          onPressed: enviarReclamacao,
+                          onPressed: enviando ? null : enviarReclamacao,
                           style: ElevatedButton.styleFrom(
                             backgroundColor: vermelhoEscuro,
                             foregroundColor: Colors.white,
+                            disabledBackgroundColor: vermelhoEscuro,
                             elevation: 0,
                             padding: EdgeInsets.zero,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(25),
                             ),
                           ),
-                          child: const Text(
-                            'ENVIAR',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
+                          child: enviando
+                              ? const SizedBox(
+                                  width: 18,
+                                  height: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text(
+                                  'ENVIAR',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                         ),
                       ),
                     ),

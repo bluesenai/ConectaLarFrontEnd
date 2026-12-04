@@ -1,14 +1,11 @@
-
 import 'package:flutter/material.dart';
 import 'tela_cadastro_ronda.dart';
-import 'tela_login.dart';
 
 class TelaCadastroPrestador extends StatefulWidget {
   const TelaCadastroPrestador({super.key});
 
   @override
-  State<TelaCadastroPrestador> createState() =>
-      _TelaCadastroPrestadorState();
+  State<TelaCadastroPrestador> createState() => _TelaCadastroPrestadorState();
 }
 
 class _TelaCadastroPrestadorState extends State<TelaCadastroPrestador> {
@@ -47,9 +44,9 @@ class _TelaCadastroPrestadorState extends State<TelaCadastroPrestador> {
     }
 
     if (senhaController.text != confirmarSenhaController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('As senhas não coincidem.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('As senhas não coincidem.')));
       return;
     }
 
@@ -202,8 +199,7 @@ class _TelaCadastroPrestadorState extends State<TelaCadastroPrestador> {
                         mostrar: mostrarConfirmarSenha,
                         alternarMostrar: () {
                           setState(() {
-                            mostrarConfirmarSenha =
-                                !mostrarConfirmarSenha;
+                            mostrarConfirmarSenha = !mostrarConfirmarSenha;
                           });
                         },
                       ),
@@ -254,16 +250,10 @@ class _TelaCadastroPrestadorState extends State<TelaCadastroPrestador> {
               controller: controller,
               keyboardType: teclado,
               obscureText: senha && !mostrar,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: Colors.white, fontSize: 13),
               decoration: InputDecoration(
                 hintText: dica,
-                hintStyle: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                ),
+                hintStyle: const TextStyle(color: Colors.white, fontSize: 13),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
@@ -274,19 +264,14 @@ class _TelaCadastroPrestadorState extends State<TelaCadastroPrestador> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(7),
-                  borderSide: const BorderSide(
-                    color: Colors.white,
-                    width: 1.5,
-                  ),
+                  borderSide: const BorderSide(color: Colors.white, width: 1.5),
                 ),
                 suffixIcon: senha
                     ? IconButton(
                         padding: EdgeInsets.zero,
                         onPressed: alternarMostrar,
                         icon: Icon(
-                          mostrar
-                              ? Icons.visibility
-                              : Icons.visibility_off,
+                          mostrar ? Icons.visibility : Icons.visibility_off,
                           color: Colors.white70,
                           size: 18,
                         ),
@@ -315,10 +300,7 @@ class _TelaCadastroPrestadorState extends State<TelaCadastroPrestador> {
         ),
         child: const Text(
           'Próximo',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
       ),
     );

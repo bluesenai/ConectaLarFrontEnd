@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'tela_codigo_acesso.dart';
 import 'tela_login.dart';
 import 'tela_criar_vizinhanca.dart';
-import 'tela_inicial.dart';
 
 class TelaVizinhanca extends StatelessWidget {
   const TelaVizinhanca({super.key});
@@ -99,15 +98,13 @@ class TelaVizinhanca extends StatelessWidget {
             // =====================================================
             IconButton(
               onPressed: () {
-  debugPrint('SETA CLICADA - VOLTANDO PARA LOGIN');
+                debugPrint('SETA CLICADA - VOLTANDO PARA LOGIN');
 
-  Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
-    MaterialPageRoute(
-      builder: (context) => const TelaLogin(),
-    ),
-    (route) => false,
-  );
-},
+                Navigator.of(context, rootNavigator: true).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (context) => const TelaLogin()),
+                  (route) => false,
+                );
+              },
 
               padding: EdgeInsets.zero,
 

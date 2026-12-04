@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 class TelaCadastroRonda extends StatefulWidget {
@@ -42,9 +41,7 @@ class _TelaCadastroRondaState extends State<TelaCadastroRonda> {
         estadoController.text.trim().isEmpty ||
         cidadeController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Preencha o CEP, estado e cidade.'),
-        ),
+        const SnackBar(content: Text('Preencha o CEP, estado e cidade.')),
       );
       return;
     }
@@ -162,17 +159,9 @@ class _TelaCadastroRondaState extends State<TelaCadastroRonda> {
                         teclado: TextInputType.number,
                       ),
 
-                      campo(
-                        'Estado',
-                        'Seu Estado',
-                        estadoController,
-                      ),
+                      campo('Estado', 'Seu Estado', estadoController),
 
-                      campo(
-                        'Cidade',
-                        'Sua Cidade',
-                        cidadeController,
-                      ),
+                      campo('Cidade', 'Sua Cidade', cidadeController),
 
                       campoSelecao(
                         'Bairros disponíveis',
@@ -258,16 +247,10 @@ class _TelaCadastroRondaState extends State<TelaCadastroRonda> {
             child: TextField(
               controller: controller,
               keyboardType: teclado,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: Colors.white, fontSize: 13),
               decoration: InputDecoration(
                 hintText: dica,
-                hintStyle: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                ),
+                hintStyle: const TextStyle(color: Colors.white, fontSize: 13),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
                   vertical: 8,
@@ -278,10 +261,7 @@ class _TelaCadastroRondaState extends State<TelaCadastroRonda> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(7),
-                  borderSide: const BorderSide(
-                    color: Colors.white,
-                    width: 1.5,
-                  ),
+                  borderSide: const BorderSide(color: Colors.white, width: 1.5),
                 ),
               ),
             ),
@@ -316,21 +296,15 @@ class _TelaCadastroRondaState extends State<TelaCadastroRonda> {
           SizedBox(
             height: 43,
             child: DropdownButtonFormField<String>(
-              value: valor,
+              initialValue: valor,
               isExpanded: true,
               hint: Text(
                 dica,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                ),
+                style: const TextStyle(color: Colors.white, fontSize: 13),
               ),
               dropdownColor: const Color(0xFF991D19),
               iconEnabledColor: Colors.white,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: Colors.white, fontSize: 13),
               decoration: InputDecoration(
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -342,10 +316,7 @@ class _TelaCadastroRondaState extends State<TelaCadastroRonda> {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(7),
-                  borderSide: const BorderSide(
-                    color: Colors.white,
-                    width: 1.5,
-                  ),
+                  borderSide: const BorderSide(color: Colors.white, width: 1.5),
                 ),
               ),
               items: const [],

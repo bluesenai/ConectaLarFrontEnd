@@ -11,44 +11,28 @@ class TelaChat extends StatefulWidget {
 }
 
 class _TelaChatState extends State<TelaChat> {
-  final TextEditingController mensagemController =
-      TextEditingController();
+  final TextEditingController mensagemController = TextEditingController();
 
   WebSocketChannel? canalChat;
 
   bool conectado = false;
 
-
   final String nomeUsuario = 'Leticia';
 
-  
   final String cepComunidade = '12000-000';
-
 
   static const Color vermelho = Color(0xFFF5322C);
   static const Color vermelhoEscuro = Color(0xFFB7191D);
   static const Color fundo = Color(0xFF5C5052);
   static const Color fundoCampo = Color(0xFF675B5D);
 
-
   final List<Map<String, String>> moradores = [
-    {
-      'nome': 'Ana',
-      'inicial': 'A',
-    },
-    {
-      'nome': 'Carlos',
-      'inicial': 'C',
-    },
-    {
-      'nome': 'Maria',
-      'inicial': 'M',
-    },
+    {'nome': 'Ana', 'inicial': 'A'},
+    {'nome': 'Carlos', 'inicial': 'C'},
+    {'nome': 'Maria', 'inicial': 'M'},
   ];
 
-  
   final List<Map<String, dynamic>> mensagens = [];
-
 
   @override
   void initState() {
@@ -105,8 +89,7 @@ class _TelaChatState extends State<TelaChat> {
                 mensagens.add({
                   'nome': informacao['nome_usuario'],
                   'mensagem': informacao['mensagem'],
-                  'minha':
-                      informacao['nome_usuario'] == nomeUsuario,
+                  'minha': informacao['nome_usuario'] == nomeUsuario,
                 });
               });
             }
@@ -118,9 +101,7 @@ class _TelaChatState extends State<TelaChat> {
             if (informacao['tipo'] == 'erro') {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(
-                    informacao['mensagem'] ?? 'Erro no servidor.',
-                  ),
+                  content: Text(informacao['mensagem'] ?? 'Erro no servidor.'),
                 ),
               );
             }
@@ -173,22 +154,13 @@ class _TelaChatState extends State<TelaChat> {
 
     if (!conectado || canalChat == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Não foi possível conectar ao servidor.',
-          ),
-        ),
+        const SnackBar(content: Text('Não foi possível conectar ao servidor.')),
       );
 
       return;
     }
 
-    canalChat!.sink.add(
-      jsonEncode({
-        'tipo': 'mensagem',
-        'mensagem': texto,
-      }),
-    );
+    canalChat!.sink.add(jsonEncode({'tipo': 'mensagem', 'mensagem': texto}));
 
     mensagemController.clear();
   }
@@ -200,11 +172,7 @@ class _TelaChatState extends State<TelaChat> {
   void abrirPerfil(String nome) {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) => TelaPerfilMorador(
-          nome: nome,
-        ),
-      ),
+      MaterialPageRoute(builder: (context) => TelaPerfilMorador(nome: nome)),
     );
   }
 
@@ -220,48 +188,39 @@ class _TelaChatState extends State<TelaChat> {
       body: SafeArea(
         child: Column(
           children: [
-
             // ==================================================
             // TOPO
             // ==================================================
-
             Container(
               height: 65,
               color: vermelho,
 
               child: Row(
                 children: [
-
                   const SizedBox(width: 20),
 
                   Expanded(
                     child: Row(
                       children: moradores.map((morador) {
                         return Padding(
-                          padding: const EdgeInsets.only(
-                            right: 8,
-                          ),
+                          padding: const EdgeInsets.only(right: 8),
 
                           child: GestureDetector(
                             onTap: () {
-                              abrirPerfil(
-                                morador['nome']!,
-                              );
+                              abrirPerfil(morador['nome']!);
                             },
 
                             child: CircleAvatar(
                               radius: 18,
 
-                              backgroundColor:
-                                  Colors.white,
+                              backgroundColor: Colors.white,
 
                               child: Text(
                                 morador['inicial']!,
 
                                 style: const TextStyle(
                                   color: vermelhoEscuro,
-                                  fontWeight:
-                                      FontWeight.bold,
+                                  fontWeight: FontWeight.bold,
                                   fontSize: 17,
                                 ),
                               ),
@@ -292,23 +251,16 @@ class _TelaChatState extends State<TelaChat> {
             // ==================================================
             // MENSAGENS
             // ==================================================
-
             Expanded(
               child: ListView.builder(
-                padding: const EdgeInsets.fromLTRB(
-                  18,
-                  20,
-                  18,
-                  20,
-                ),
+                padding: const EdgeInsets.fromLTRB(18, 20, 18, 20),
 
                 itemCount: mensagens.length,
 
                 itemBuilder: (context, index) {
                   final mensagem = mensagens[index];
 
-                  final bool minhaMensagem =
-                      mensagem['minha'] == true;
+                  final bool minhaMensagem = mensagem['minha'] == true;
 
                   return Align(
                     alignment: minhaMensagem
@@ -317,57 +269,42 @@ class _TelaChatState extends State<TelaChat> {
 
                     child: Container(
                       constraints: BoxConstraints(
-                        maxWidth:
-                            MediaQuery.of(context)
-                                    .size
-                                    .width *
-                                0.75,
+                        maxWidth: MediaQuery.of(context).size.width * 0.75,
                       ),
 
-                      margin: const EdgeInsets.only(
-                        bottom: 14,
-                      ),
+                      margin: const EdgeInsets.only(bottom: 14),
 
-                      padding:
-                          const EdgeInsets.symmetric(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 11,
                       ),
 
                       decoration: BoxDecoration(
-                        color: minhaMensagem
-                            ? vermelhoEscuro
-                            : fundoCampo,
+                        color: minhaMensagem ? vermelhoEscuro : fundoCampo,
 
-                        borderRadius:
-                            BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(18),
 
                         border: Border.all(
-                          color:
-                              Colors.white.withOpacity(0.08),
+                          color: Colors.white.withValues(alpha: 0.08),
                         ),
                       ),
 
                       child: Column(
-                        crossAxisAlignment:
-                            CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.start,
 
                         children: [
-
                           if (!minhaMensagem)
                             Text(
                               mensagem['nome'],
 
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontWeight:
-                                    FontWeight.bold,
+                                fontWeight: FontWeight.bold,
                                 fontSize: 13,
                               ),
                             ),
 
-                          if (!minhaMensagem)
-                            const SizedBox(height: 4),
+                          if (!minhaMensagem) const SizedBox(height: 4),
 
                           Text(
                             mensagem['mensagem'],
@@ -388,62 +325,47 @@ class _TelaChatState extends State<TelaChat> {
             // ==================================================
             // CAMPO DE MENSAGEM
             // ==================================================
-
             Container(
-              padding: const EdgeInsets.fromLTRB(
-                14,
-                10,
-                14,
-                14,
-              ),
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
 
               color: fundo,
 
               child: Row(
                 children: [
-
                   Expanded(
                     child: TextField(
                       controller: mensagemController,
 
-                      style: const TextStyle(
-                        color: Colors.white,
-                      ),
+                      style: const TextStyle(color: Colors.white),
 
                       cursorColor: Colors.white,
 
-                      textInputAction:
-                          TextInputAction.send,
+                      textInputAction: TextInputAction.send,
 
                       onSubmitted: (value) {
                         enviarMensagem();
                       },
 
                       decoration: InputDecoration(
-                        hintText:
-                            'Digite uma mensagem...',
+                        hintText: 'Digite uma mensagem...',
 
                         hintStyle: TextStyle(
-                          color: Colors.white
-                              .withOpacity(0.55),
+                          color: Colors.white.withValues(alpha: 0.55),
                         ),
 
                         filled: true,
 
                         fillColor: fundoCampo,
 
-                        contentPadding:
-                            const EdgeInsets.symmetric(
+                        contentPadding: const EdgeInsets.symmetric(
                           horizontal: 20,
                           vertical: 14,
                         ),
 
                         border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(30),
+                          borderRadius: BorderRadius.circular(30),
 
-                          borderSide:
-                              BorderSide.none,
+                          borderSide: BorderSide.none,
                         ),
                       ),
                     ),
@@ -455,8 +377,7 @@ class _TelaChatState extends State<TelaChat> {
                     width: 52,
                     height: 52,
 
-                    decoration:
-                        const BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: vermelhoEscuro,
                       shape: BoxShape.circle,
                     ),
@@ -500,10 +421,7 @@ class _TelaChatState extends State<TelaChat> {
 class TelaPerfilMorador extends StatelessWidget {
   final String nome;
 
-  const TelaPerfilMorador({
-    super.key,
-    required this.nome,
-  });
+  const TelaPerfilMorador({super.key, required this.nome});
 
   static const Color fundo = Color(0xFF5C5052);
   static const Color vermelho = Color(0xFFF5322C);
@@ -517,18 +435,15 @@ class TelaPerfilMorador extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-
             // ==================================================
             // TOPO
             // ==================================================
-
             Container(
               height: 65,
               color: vermelho,
 
               child: Row(
                 children: [
-
                   IconButton(
                     onPressed: () {
                       Navigator.pop(context);
@@ -565,7 +480,6 @@ class TelaPerfilMorador extends StatelessWidget {
             // ==================================================
             // FOTO
             // ==================================================
-
             CircleAvatar(
               radius: 55,
 
@@ -599,41 +513,29 @@ class TelaPerfilMorador extends StatelessWidget {
             // ==================================================
             // INFORMACOES
             // ==================================================
-
             Container(
-              margin: const EdgeInsets.symmetric(
-                horizontal: 25,
-              ),
+              margin: const EdgeInsets.symmetric(horizontal: 25),
 
               padding: const EdgeInsets.all(20),
 
               decoration: BoxDecoration(
                 color: const Color(0xFF4D4446),
 
-                borderRadius:
-                    BorderRadius.circular(15),
+                borderRadius: BorderRadius.circular(15),
               ),
 
               child: Column(
                 children: [
-
                   const Row(
                     children: [
-
-                      Icon(
-                        Icons.person,
-                        color: Colors.white,
-                      ),
+                      Icon(Icons.person, color: Colors.white),
 
                       SizedBox(width: 12),
 
                       Text(
                         'Morador da rua',
 
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                        ),
+                        style: TextStyle(color: Colors.white, fontSize: 16),
                       ),
                     ],
                   ),
@@ -642,21 +544,14 @@ class TelaPerfilMorador extends StatelessWidget {
 
                   const Row(
                     children: [
-
-                      Icon(
-                        Icons.location_on,
-                        color: Colors.white,
-                      ),
+                      Icon(Icons.location_on, color: Colors.white),
 
                       SizedBox(width: 12),
 
                       Text(
                         'Comunidade',
 
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                        ),
+                        style: TextStyle(color: Colors.white, fontSize: 16),
                       ),
                     ],
                   ),
@@ -669,42 +564,31 @@ class TelaPerfilMorador extends StatelessWidget {
             // ==================================================
             // BOTAO VOLTAR
             // ==================================================
-
             Container(
               width: 190,
               height: 48,
 
-              margin: const EdgeInsets.only(
-                bottom: 30,
-              ),
+              margin: const EdgeInsets.only(bottom: 30),
 
               child: ElevatedButton(
                 onPressed: () {
                   Navigator.pop(context);
                 },
 
-                style:
-                    ElevatedButton.styleFrom(
-                  backgroundColor:
-                      vermelhoEscuro,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: vermelhoEscuro,
 
-                  foregroundColor:
-                      Colors.white,
+                  foregroundColor: Colors.white,
 
-                  shape:
-                      RoundedRectangleBorder(
-                    borderRadius:
-                        BorderRadius.circular(25),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(25),
                   ),
                 ),
 
                 child: const Text(
                   'Voltar',
 
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                 ),
               ),
             ),
